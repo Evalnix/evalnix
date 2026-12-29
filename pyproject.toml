@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "evalnix"
+version = "0.0.1"
+description = "Truthful, human-validated evaluation for AI: evidence-first metrics for LLM and RAG outputs."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["llm", "rag", "evaluation", "llm-as-a-judge", "faithfulness", "citations", "ai-evaluation"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "openai>=1.40",  # client for any OpenAI-compatible server: Ollama, vLLM, LM Studio, OpenAI
+]
+
+[project.optional-dependencies]
+benchmarks = ["pandas>=2.0"]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/Evalnix/evalnix"
+Issues = "https://github.com/Evalnix/evalnix/issues"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/benchmarks/results"]  # contains third-party dataset text; never publish it
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/evalnix"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

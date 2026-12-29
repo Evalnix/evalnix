@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+.env
+
+# Benchmark outputs contain third-party dataset text; keep only the headline summary
+benchmarks/results/*
+!benchmarks/results/*_repeats_summary.json
