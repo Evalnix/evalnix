@@ -7,6 +7,7 @@ name = "evalnix"
 version = "0.0.1"
 description = "Truthful, human-validated evaluation for AI: evidence-first metrics for LLM and RAG outputs."
 readme = "README.md"
+authors = [{ name = "Sanjeev Kumar" }]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
