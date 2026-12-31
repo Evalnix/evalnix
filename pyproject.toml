@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evalnix"
-version = "0.0.1"
+version = "0.0.2"
 description = "Truthful, human-validated evaluation for AI: evidence-first metrics for LLM and RAG outputs."
 readme = "README.md"
 authors = [{ name = "Sanjeev Kumar" }]
