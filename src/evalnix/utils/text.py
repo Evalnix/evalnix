@@ -23,6 +23,11 @@ _REFUSAL_PATTERNS = [
 ]
 _REFUSAL = re.compile("|".join(_REFUSAL_PATTERNS), re.IGNORECASE)
 
+# Where a disclaimer can end and a claim begin: "I could not find X, but Y", "X is not mentioned; Y".
+_CONTRAST = re.compile(r"\s*[,;]?\s+(?:but|however|yet|although|though|nevertheless)\b,?\s+|\s*;\s+", re.IGNORECASE)
+_CONCESSION = re.compile(r"^(?:although|though|even though|while|whilst)\b", re.IGNORECASE)
+_MIN_CLAUSE_TOKENS = 3
+
 
 def normalize(text: str) -> str:
     """Lower-case, unify quotes/dashes, drop citation markers, collapse whitespace."""
@@ -68,12 +73,42 @@ def is_refusal_sentence(sentence: str) -> bool:
     return bool(_REFUSAL.search(sentence))
 
 
-def split_refusal(answer: str) -> tuple[list[str], list[str]]:
-    """Separate meta-statements about the documents ("No document answers this") from content sentences."""
-    meta, content = [], []
+def split_units(answer: str) -> list[tuple[str, bool]]:
+    """Sentences in order, each with True if it is only a statement about the documents.
+
+    A sentence that mixes a disclaimer with a claim ("I could not find the policy, but returns take
+    90 days [1]") is split, so the claim is still graded. A claim without its own citation keeps the
+    citations of the sentence it came from.
+    """
+    units: list[tuple[str, bool]] = []
     for s in split_sentences(answer):
-        (meta if is_refusal_sentence(s) else content).append(s)
-    return meta, content
+        units.extend(_split_mixed(s) if is_refusal_sentence(s) else [(s, False)])
+    return units
+
+
+def _split_mixed(sentence: str) -> list[tuple[str, bool]]:
+    clauses = []
+    for part in _CONTRAST.split(sentence):
+        m = _REFUSAL.search(part)
+        comma = part.find(",", m.end()) if m and _CONCESSION.match(part) else -1
+        clauses += [part] if comma == -1 else [part[:comma], part[comma + 1 :]]
+    clauses = [c.strip() for c in clauses if len(tokens(c)) >= _MIN_CLAUSE_TOKENS]
+    if not any(is_refusal_sentence(c) for c in clauses) or all(is_refusal_sentence(c) for c in clauses):
+        return [(sentence, True)]
+    cited = citations(sentence)
+    out = []
+    for c in clauses:
+        meta = is_refusal_sentence(c)
+        if not meta and cited and not citations(c):
+            c = f"{c} [{', '.join(map(str, cited))}]"
+        out.append((c, meta))
+    return out
+
+
+def split_refusal(answer: str) -> tuple[list[str], list[str]]:
+    """Separate meta-statements about the documents ("No document answers this") from content."""
+    units = split_units(answer)
+    return [s for s, meta in units if meta], [s for s, meta in units if not meta]
 
 
 def number_contexts(contexts: list[str]) -> str:

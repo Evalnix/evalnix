@@ -1,3 +1,5 @@
+import pytest
+
 from evalnix.utils.evidence import find_quote
 from evalnix.utils.text import citations, is_refusal_sentence, split_refusal, split_sentences, strip_citations
 
@@ -59,3 +61,24 @@ def test_quote_with_one_invented_sentence_rejected(contexts):
 def test_quote_joined_across_lines_from_truncated_passages():
     sources = ["The cat is endemic to Borneo. It lives in forests and hunts small an", "The other cat lives on the island of Sumatra."]
     assert find_quote("It lives in forests and hunts small an\n[2] The other cat lives on the island of Sumatra.", sources).found
+
+
+@pytest.mark.parametrize("answer, claim", [
+    ("I could not find the exact policy, but items can be returned within 90 days [1].", "items can be returned within 90 days [1]."),
+    ("The documents do not mention the CEO; the company has 40 staff [2].", "the company has 40 staff [2]."),
+    ("Although the documents do not mention refunds, returns take 90 days [1].", "returns take 90 days [1]."),
+    ("Returns take 90 days, but the documents do not mention refunds [1].", "Returns take 90 days [1]"),
+])
+def test_claim_next_to_a_disclaimer_is_kept(answer, claim):
+    meta, content = split_refusal(answer)
+    assert len(meta) == 1 and content == [claim]
+
+
+@pytest.mark.parametrize("answer", [
+    "The provided documents do not contain this information.",
+    "No document, however, seems to answer your question.",
+    "The documents do not mention shipping, returns, or the warranty.",
+    "I could not find this, but the documents do not mention it either.",
+])
+def test_pure_disclaimer_has_no_content(answer):
+    assert split_refusal(answer)[1] == []

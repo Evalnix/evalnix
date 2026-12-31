@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evalnix"
-version = "0.0.2"
+version = "0.0.3"
 description = "Truthful, human-validated evaluation for AI: evidence-first metrics for LLM and RAG outputs."
 readme = "README.md"
 authors = [{ name = "Sanjeev Kumar" }]
@@ -36,7 +36,10 @@ Homepage = "https://github.com/Evalnix/evalnix"
 Issues = "https://github.com/Evalnix/evalnix/issues"
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/benchmarks/results"]  # contains third-party dataset text; never publish it
+exclude = [
+  "/.github",  # CI workflows are not part of the package
+  "/benchmarks/results",  # contains third-party dataset text; never publish it
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/evalnix"]
