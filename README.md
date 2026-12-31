@@ -4,7 +4,7 @@
 
 Evalnix scores LLM and RAG outputs with metrics that show their evidence, say "not applicable" when there is nothing to grade, and tell you how far to trust the score.
 
-> Status: **pre-alpha (v0.0.1)**. APIs may change. Feedback and contributions are very welcome.
+> Status: **pre-alpha (v0.0.2)**. APIs may change. Feedback and contributions are very welcome.
 
 ## Why another evaluation library?
 

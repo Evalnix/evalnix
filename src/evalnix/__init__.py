@@ -3,5 +3,5 @@
 from .evaluate import MetricSummary, Report, evaluate
 from .types import MetricResult, TestCase, Verdict
 
-__version__ = "0.0.1"
+__version__ = "0.0.2"
 __all__ = ["MetricResult", "MetricSummary", "Report", "TestCase", "Verdict", "evaluate", "__version__"]
