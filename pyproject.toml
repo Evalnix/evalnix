@@ -36,7 +36,10 @@ Homepage = "https://github.com/Evalnix/evalnix"
 Issues = "https://github.com/Evalnix/evalnix/issues"
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/benchmarks/results"]  # contains third-party dataset text; never publish it
+exclude = [
+  "/.github",  # CI workflows are not part of the package
+  "/benchmarks/results",  # contains third-party dataset text; never publish it
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/evalnix"]
