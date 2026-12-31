@@ -61,6 +61,13 @@ class Report:
             pr = "—" if s.pass_rate is None else f"{s.pass_rate:.1%}"
             ms = "—" if s.mean_score is None else f"{s.mean_score:.3f}"
             print(f"{s.metric:24s} {pr:>9s} {ms:>10s} {s.passed:5d} {s.failed:5d} {s.not_applicable:5d} {s.errors:5d}")
+        gated: dict[tuple[str, str], int] = {}
+        for res in self.results:
+            for name, r in res.items():
+                for by in (d["gated_by"] for d in r.details if "gated_by" in d):
+                    gated[name, by] = gated.get((name, by), 0) + 1
+        for (name, by), n in gated.items():
+            print(f"note: {name} was not judged for {n} case{'s' if n != 1 else ''}: {by} failed, so the score was set to 0")
 
     def to_records(self) -> list[dict[str, Any]]:
         rows = []
@@ -77,12 +84,14 @@ class Report:
 
 
 def evaluate(cases: Iterable[TestCase], metrics: list[Metric], judge: Judge, max_workers: int = 4,
-             citation_gate: bool = True) -> Report:
+             citation_gate: bool = False) -> Report:
     """Score every case with every metric. Cases run in parallel threads; metrics per case run in order.
 
-    citation_gate: when both CitationCorrectness and Faithfulness are given, citations are checked first,
-    and a case that fails them gets faithfulness 0 (fail) without calling the judge. If the citation check
-    passes, is not applicable or errors, faithfulness is judged as usual.
+    Metrics are independent by default.
+
+    citation_gate: set to True to make Faithfulness depend on CitationCorrectness when both are given.
+    Citations are then checked first, and a case that fails them gets faithfulness 0 (fail) without calling
+    the judge. If the citation check passes, is not applicable or errors, faithfulness is judged as usual.
     """
     cases = list(cases)
     gates = [m for m in metrics if isinstance(m, CitationCorrectness)] if citation_gate else []
