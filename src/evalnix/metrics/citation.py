@@ -14,7 +14,7 @@ from __future__ import annotations
 from ..llm.base import Judge, JudgeError
 from ..types import MetricResult, TestCase, Verdict
 from ..utils.evidence import find_quote
-from ..utils.text import citations, is_refusal_sentence, split_sentences, strip_citations, tokens
+from ..utils.text import citations, split_units, strip_citations, tokens
 from .base import REQUOTE_RULE, Metric
 
 MIN_SENTENCE_TOKENS = 4
@@ -51,10 +51,11 @@ class CitationCorrectness(Metric):
 
     def _score(self, case: TestCase, judge: Judge) -> MetricResult:
         details = []
-        sentences = split_sentences(case.answer)
-        for i, sentence in enumerate(sentences):
+        units = split_units(case.answer)
+        sentences = [s for s, _ in units]
+        for i, (sentence, is_meta) in enumerate(units):
             text = strip_citations(sentence)
-            if is_refusal_sentence(sentence):
+            if is_meta:
                 details.append({"sentence": text, "status": "skipped", "why": "statement about the documents"})
                 continue
             if len(tokens(text)) < MIN_SENTENCE_TOKENS:
