@@ -118,7 +118,7 @@ WRONG = {"verdict": "unsupported", "evidence": ""}
 
 def test_citation_fail_zeroes_faithfulness_without_judging(fake_judge, contexts):
     judge = fake_judge(gate_handler(WRONG))
-    res = evaluate([TestCase(QUESTION, "The dome is 43.30 meters in diameter [1].", contexts)], GATE_METRICS, judge).results[0]
+    res = evaluate([TestCase(QUESTION, "The dome is 43.30 meters in diameter [1].", contexts)], GATE_METRICS, judge, citation_gate=True).results[0]
     f = res["faithfulness"]
     assert f.verdict == Verdict.FAIL and f.score == 0.0 and "citation check failed" in f.reason
     assert len(judge.calls) == 1  # only the citation check
@@ -130,21 +130,29 @@ def test_faithfulness_judged_when_citation_passes_or_errors(fake_judge, contexts
     for reply, expected in [({"verdict": "supported", "evidence": "43.30 meters in diameter"}, Verdict.PASS),
                             (JudgeError("bad json"), Verdict.ERROR)]:
         judge = fake_judge(gate_handler(reply))
-        res = evaluate([case], GATE_METRICS, judge).results[0]
+        res = evaluate([case], GATE_METRICS, judge, citation_gate=True).results[0]
         assert res["citation_correctness"].verdict == expected
         assert res["faithfulness"].verdict == Verdict.PASS and len(judge.calls) == 3
 
 
 def test_refusal_is_not_gated(fake_judge, contexts):
     case = TestCase(QUESTION, "No document seems to precisely answer your question.", contexts)
-    res = evaluate([case], GATE_METRICS, fake_judge(gate_handler(WRONG))).results[0]
+    res = evaluate([case], GATE_METRICS, fake_judge(gate_handler(WRONG)), citation_gate=True).results[0]
     assert res["faithfulness"].verdict == Verdict.NOT_APPLICABLE
 
 
-def test_citation_gate_can_be_disabled(fake_judge, contexts):
+def test_metrics_are_independent_by_default(fake_judge, contexts):
     case = TestCase(QUESTION, "The dome is 43.30 meters in diameter [1].", contexts)
-    res = evaluate([case], GATE_METRICS, fake_judge(gate_handler(WRONG)), citation_gate=False).results[0]
+    res = evaluate([case], GATE_METRICS, fake_judge(gate_handler(WRONG))).results[0]
     assert res["citation_correctness"].verdict == Verdict.FAIL and res["faithfulness"].verdict == Verdict.PASS
+
+
+def test_show_notes_gated_cases_only(fake_judge, contexts, capsys):
+    case = TestCase(QUESTION, "The dome is 43.30 meters in diameter [1].", contexts)
+    evaluate([case, case], GATE_METRICS, fake_judge(gate_handler(WRONG)), max_workers=1, citation_gate=True).show()
+    assert "note: faithfulness was not judged for 2 cases: citation_correctness failed" in capsys.readouterr().out
+    evaluate([case], GATE_METRICS, fake_judge(gate_handler(WRONG))).show()
+    assert "note:" not in capsys.readouterr().out
 
 
 GOOD_QUOTE = "a perfect sphere of 150 Roman feet"

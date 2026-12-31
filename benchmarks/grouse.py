@@ -70,7 +70,7 @@ def predict(res: dict) -> int | None | str:
 def run_once(cases: list[TestCase], judge: OpenAICompatibleJudge, a: argparse.Namespace, name: str) -> tuple[dict, list[bool]]:
     """Score all cases once, save `name`.jsonl and `name`_summary.json, and return the summary and per-test outcomes."""
     calls, fallbacks, t0 = judge.calls, judge.fallbacks, time.perf_counter()
-    report = evaluate(cases, [Faithfulness(), CitationCorrectness()], judge, max_workers=a.workers)
+    report = evaluate(cases, [Faithfulness(), CitationCorrectness()], judge, max_workers=a.workers, citation_gate=True)
     minutes = (time.perf_counter() - t0) / 60
 
     outcomes, by_type, by_expected = [], defaultdict(list), defaultdict(list)

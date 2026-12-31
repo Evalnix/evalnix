@@ -66,7 +66,24 @@ judge = OpenAICompatibleJudge("gpt-4o-mini", base_url="https://api.openai.com/v1
 | `Faithfulness` | question, answer, contexts | Is every factual claim supported by the contexts? Claims are extracted, then verified with quoted, code-checked evidence. |
 | `CitationCorrectness` | answer with `[n]` citations, contexts | Does each cited passage support the sentence that cites it? Flags missing, invalid and wrong citations. An uncited sentence passes only if the next sentence's citation is verified to support it. |
 
-When both metrics are used, `evaluate()` checks citations first. If they fail, faithfulness is set to 0 without calling the judge. Pass `citation_gate=False` to score the two independently, for example when your answers do not use `[n]` citations.
+### With or without the citation gate
+
+You can evaluate citations and faithfulness independently, or make faithfulness depend on the citations:
+
+```python
+metrics = [Faithfulness(), CitationCorrectness()]
+
+# Without the gate (default): each metric gets its own score
+report = evaluate(cases, metrics=metrics, judge=judge)
+
+# With the gate: citations are checked first
+report = evaluate(cases, metrics=metrics, judge=judge, citation_gate=True)
+```
+
+| Mode | When the citation check fails | Use it when |
+|---|---|---|
+| `citation_gate=False` (default) | Faithfulness is still judged | You want to know whether the facts are right even if the citations are wrong or missing |
+| `citation_gate=True` | Faithfulness is set to 0 without calling the judge, and `report.show()` prints a note | A wrong citation should fail the whole answer, or you want fewer judge calls |
 
 Coming next: context usefulness (retrieval precision), a context-aware bias metric, toxicity, and pairwise comparison judged in both orders.
 
